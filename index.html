@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de plaquinha PIX</title>
+<meta name="claude:search" content="Gerador de plaquinhas 'Pague com PIX' para impressão 3D. A pessoa digita a chave PIX (ou cola o código copia e cola, ou um link), o texto de cima e o nome, vê a prévia da placa e baixa o arquivo 3MF pronto para o Bambu Studio. Também gera o QR code sozinho em STL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f6,#0f1716);--card:light-dark(#fff,#18221f);--ink:light-dark(#10201c,#e7f1ee);--mut:light-dark(#5b6d68,#93a7a1);--line:light-dark(#d7e2df,#2a3833);--pix:#32bcad;--pixd:light-dark(#127a70,#5fd6c8);--erro:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pix);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pix);color:#06231f;padding:22px 16px 20px}
+header .in{max-width:1180px;margin:auto}
+header p{margin:6px 0 0;max-width:62ch;font-size:16px}
+main{max-width:1180px;margin:auto;padding:18px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#ladoPrev{order:-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card+.card{margin-top:14px}
+h2{font-size:18px;margin:0 0 10px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+label small{font-weight:400;color:var(--mut)}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:light-dark(#fbfdfc,#111a18)}
+textarea{resize:vertical}
+.linha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.abas{display:flex;flex-wrap:wrap;gap:6px}
+.abas button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+.abas button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.aviso{font-size:14px;color:var(--mut);margin:8px 0 0}
+.erro{color:var(--erro);font-weight:600}
+.ok{color:var(--pixd);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--pix);min-height:44px}
+.cores{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.cores label{display:flex;gap:8px;align-items:center;margin:0}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:none}
+</style>
+<header><div class="in">
+  <h1>Gerador de plaquinha PIX</h1>
+  <p>Digite a chave PIX e o nome: a placa é montada no modelo de vocês e sai um 3MF pronto para o Bambu Studio, já com as cores e configurações do arquivo original.</p>
+</div></header>
+
+<main>
+<section id="ladoForm">
+  <div class="card">
+    <h2>O que vai no QR code</h2>
+    <div class="abas" role="group" aria-label="Tipo de QR">
+      <button type="button" data-modo="chave" aria-pressed="true">Chave PIX</button>
+      <button type="button" data-modo="cola" aria-pressed="false">PIX copia e cola</button>
+      <button type="button" data-modo="link" aria-pressed="false">Link ou texto</button>
+    </div>
+    <input type="hidden" id="modo" value="chave">
+
+    <div id="boxChave">
+      <div class="linha">
+        <div><label for="tipo">Tipo da chave</label>
+          <select id="tipo"><option value="tel">Celular</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="aleatoria">Chave aleatória</option></select></div>
+        <div><label for="chave">Chave</label><input type="text" id="chave" autocomplete="off" placeholder="(85) 99999-9999"></div>
+      </div>
+      <div class="linha">
+        <div><label for="recebedor">Nome do recebedor <small>(até 25 letras)</small></label><input type="text" id="recebedor" maxlength="40" placeholder="Como está no banco"></div>
+        <div><label for="cidade">Cidade</label><input type="text" id="cidade" value="Fortaleza" maxlength="30"></div>
+      </div>
+      <label for="valor">Valor fixo <small>(deixe vazio para o cliente digitar)</small></label>
+      <input type="text" id="valor" inputmode="decimal" placeholder="Ex.: 25,00">
+    </div>
+
+    <div id="boxCola" hidden>
+      <label for="cola">Cole o código "PIX copia e cola" gerado no app do banco</label>
+      <textarea id="cola" rows="4" placeholder="00020126..."></textarea>
+    </div>
+
+    <div id="boxLink" hidden>
+      <label for="link">Link ou texto <small>(Instagram, WhatsApp, cardápio...)</small></label>
+      <input type="text" id="link" placeholder="https://instagram.com/...">
+    </div>
+    <p class="aviso" id="statusQR"></p>
+  </div>
+
+  <div class="card">
+    <h2>Textos da placa</h2>
+    <label for="topo">Texto de cima</label>
+    <input type="text" id="topo" value="Pague com" maxlength="24">
+    <label for="nome">Texto de baixo <small>(1 ou 2 linhas)</small></label>
+    <textarea id="nome" rows="2" placeholder="Nome da loja ou da pessoa"></textarea>
+    <label for="tam">Tamanho da letra de baixo: <span id="tamV">6,3</span> mm <small>(diminui sozinho se não couber)</small></label>
+    <input type="range" id="tam" min="4" max="8" step="0.1" value="6.3">
+  </div>
+</section>
+
+<style>
+#ladoPrev{position:sticky;top:12px}
+@media(max-width:820px){#ladoPrev{position:static}}
+.prev{display:grid;place-items:center;background:light-dark(#e6eeec,#0b1211);border-radius:12px;padding:14px}
+#cv{width:min(100%,330px);height:auto;aspect-ratio:100/144;display:block}
+.info{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin:10px 0 0}
+.info b{color:var(--ink)}
+.botoes{display:grid;gap:8px;margin-top:14px}
+.btn{min-height:48px;border-radius:12px;border:0;font-weight:800;font-size:16px;cursor:pointer;padding:0 16px}
+.btn.prim{background:var(--pix);color:#06231f}
+.btn.sec{background:transparent;border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.teste{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:420px){.teste{grid-template-columns:minmax(0,1fr)}}
+#qrTeste{width:130px;height:130px;background:#fff;border-radius:8px;padding:6px;image-rendering:pixelated}
+#payload{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--mut);margin:0 0 8px}
+</style>
+<section id="ladoPrev">
+  <div class="card">
+    <div class="prev"><canvas id="cv" width="660" height="950" aria-label="Prévia da placa vista de cima"></canvas></div>
+    <div class="cores" style="margin-top:10px">
+      <label>Fundo <input type="color" id="corBase" value="#1d1d1f"></label>
+      <label>Detalhes <input type="color" id="corDet" value="#f2f2f2"></label>
+      <span class="aviso" style="margin:0">só para a prévia</span>
+    </div>
+    <p class="info" id="info">Carregando…</p>
+    <div class="botoes">
+      <button class="btn prim" id="b3mf" disabled>Baixar 3MF para o Bambu Studio</button>
+      <button class="btn sec" id="bstl" disabled>Baixar só o QR code (STL)</button>
+    </div>
+    <p class="aviso" id="msgDown" role="status"></p>
+  </div>
+  <div class="card">
+    <h2>Teste antes de imprimir</h2>
+    <div class="teste">
+      <canvas id="qrTeste" width="130" height="130" aria-label="QR code para teste"></canvas>
+      <div>
+        <p id="payload"></p>
+        <button class="btn sec" id="bcopia" style="min-height:44px">Copiar código</button>
+        <p class="aviso">Aponte o app do banco para este QR (ou cole o código em "PIX copia e cola") e confira nome e chave. Na placa o QR sai claro sobre fundo escuro, igual ao modelo original.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<style>
+footer{border-top:1px solid var(--line);padding:18px 16px 28px;font-size:14px;color:var(--mut)}
+footer .in{max-width:1180px;margin:auto}
+footer a{color:var(--pixd)}
+footer p{margin:4px 0;max-width:90ch}
+</style>
+<footer><div class="in">
+  <p><b style="color:var(--ink)">Créditos.</b> Placa base: <a href="https://makerworld.com/models/1195169">"Pague com PIX QR Code – Editável"</a> por Matheus Fontes (MakerWorld), licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR">CC BY-SA 4.0</a>, que usa como base o modelo <a href="https://makerworld.com/en/models/1511844-base-for-plates-version-1">"Base for plates – version 1"</a>. Este gerador é uma adaptação: troca o QR code e os textos automaticamente. A parte da placa continua sob CC BY-SA 4.0.</p>
+  <p>Fonte Liberation Sans (SIL Open Font License). Bibliotecas: qrcode-generator, opentype.js, earcut e JSZip (licenças livres). Tudo é processado no seu navegador: a chave PIX não é enviada para nenhum servidor.</p>
+</div></footer>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/earcut.min.js"></script>
+<script src="vendor/opentype.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="data/dados.js"></script>
+<script src="core.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+Core.L.qrcode = window.qrcode; Core.L.earcut = window.earcut; Core.L.opentype = window.opentype; Core.L.JSZip = window.JSZip;
+const bin = atob(FONTE_B64), fb = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) fb[i] = bin.charCodeAt(i);
+Core.carregarFonte(fb.buffer);
+Core.carregarFixas(PARTES);
+
+let atual = null, opAtual = null, timer = 0;
+
+// abas
+document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
+  $('modo').value = b.dataset.modo; mostrarModo(); agendar();
+}));
+function mostrarModo() {
+  const m = $('modo').value;
+  document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m));
+  $('boxChave').hidden = m !== 'chave'; $('boxCola').hidden = m !== 'cola'; $('boxLink').hidden = m !== 'link';
+}
+const ph = { tel: '(85) 99999-9999', cpf: '000.000.000-00', cnpj: '00.000.000/0001-00', email: 'nome@email.com', aleatoria: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' };
+$('tipo').addEventListener('change', () => $('chave').placeholder = ph[$('tipo').value]);
+
+function conteudoQR() {
+  const m = $('modo').value;
+  if (m === 'chave') {
+    const tipo = $('tipo').value, k = $('chave').value.trim();
+    if (!k) return { erro: 'Digite a chave PIX.' };
+    const d = k.replace(/\D/g, '');
+    if (tipo === 'cpf' && d.length !== 11) return { erro: 'CPF precisa ter 11 números.' };
+    if (tipo === 'cnpj' && d.length !== 14) return { erro: 'CNPJ precisa ter 14 números.' };
+    if (tipo === 'tel' && (d.replace(/^55(?=\d{10,11}$)/, '').length < 10 || d.replace(/^55(?=\d{10,11}$)/, '').length > 11)) return { erro: 'Celular com DDD: 11 números, ex. (85) 99999-9999.' };
+    if (tipo === 'email' && !/^\S+@\S+\.\S+$/.test(k)) return { erro: 'E-mail parece incompleto.' };
+    const nomeRec = $('recebedor').value.trim() || $('nome').value.split('\n')[0].trim();
+    return { texto: Core.pix({ tipo, chave: k, nome: nomeRec, cidade: $('cidade').value, valor: $('valor').value }), ok: 'Código PIX montado (com conferência CRC).' };
+  }
+  if (m === 'cola') {
+    const s = $('cola').value.replace(/\s+/g, '');
+    if (!s) return { erro: 'Cole o código copia e cola.' };
+    if (!Core.validarCopiaCola(s)) return { erro: 'Esse código não parece um PIX copia e cola completo (falhou a conferência). Copie de novo do app.' };
+    return { texto: s, ok: 'Código do banco conferido.' };
+  }
+  const s = $('link').value.trim();
+  if (!s) return { erro: 'Digite o link ou texto.' };
+  return { texto: s, ok: 'QR com o link/texto.' };
+}
+
+function agendar() { clearTimeout(timer); timer = setTimeout(atualizar, 220); }
+document.addEventListener('input', e => { if (e.target.id === 'tam') $('tamV').textContent = (+e.target.value).toFixed(1).replace('.', ','); agendar(); });
+
+function atualizar() {
+  const c = conteudoQR(), st = $('statusQR');
+  st.className = 'aviso ' + (c.erro ? 'erro' : 'ok'); st.textContent = c.erro || c.ok;
+  const texto = c.texto || 'https://exemplo';
+  opAtual = { qrTexto: texto, topo: $('topo').value, nome: $('nome').value, tamNome: +$('tam').value, arquivo: nomeArquivo() };
+  try {
+    atual = Core.gerar(opAtual);
+  } catch (err) {
+    st.className = 'aviso erro'; st.textContent = 'Texto grande demais para um QR legível nesta placa.'; atual = null;
+  }
+  desenhar();
+  const pronto = !!(atual && c.texto);
+  $('b3mf').disabled = $('bstl').disabled = !pronto;
+  $('payload').textContent = c.texto || '—';
+  desenharTeste(c.texto);
+  if (atual) {
+    const mod = atual.modulo;
+    $('info').innerHTML = '';
+    [['QR', atual.qm.length + '×' + atual.qm.length + ' quadradinhos'], ['cada um', mod.toFixed(2).replace('.', ',') + ' mm'], ['letra de baixo', atual.nome.tam.toFixed(1).replace('.', ',') + ' mm']]
+      .forEach(([a, b]) => { const s = document.createElement('span'); s.append(a + ': '); const x = document.createElement('b'); x.textContent = b; s.append(x); $('info').append(s); });
+    if (mod < 1.1) { const s = document.createElement('span'); s.className = 'erro'; s.textContent = 'Quadradinhos pequenos: encurte o texto do QR.'; $('info').append(s); }
+  }
+}
+
+function nomeArquivo() {
+  const n = ($('nome').value.split('\n')[0] || 'placa').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]/g, '').trim().slice(0, 40) || 'placa';
+  return 'Plaquinha PIX - ' + n;
+}
+
+// prévia vista de cima
+function desenhar(cv = $('cv'), quadrado = false) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!atual) return;
+  const P = Core.PLACA, larg = 100, alt = 144;
+  const s = Math.min(W / larg, H / alt), ox = W / 2, oy = H / 2;
+  const cores = { base: $('corBase').value, det: $('corDet').value };
+  const lista = Core.trisMundo(atual).sort((a, b) => a.z - b.z);
+  for (const L of lista) {
+    ctx.fillStyle = cores[L.cor]; ctx.strokeStyle = cores[L.cor]; ctx.lineWidth = 0.6; ctx.lineJoin = 'round';
+    const a = L.a; ctx.beginPath();
+    for (let i = 0; i < a.length; i += 6) {
+      ctx.moveTo(ox + (a[i] - P.cx) * s, oy - (a[i + 1] - P.cy) * s);
+      ctx.lineTo(ox + (a[i + 2] - P.cx) * s, oy - (a[i + 3] - P.cy) * s);
+      ctx.lineTo(ox + (a[i + 4] - P.cx) * s, oy - (a[i + 5] - P.cy) * s);
+      ctx.closePath();
+    }
+    ctx.fill(); ctx.stroke();
+  }
+}
+$('corBase').addEventListener('input', () => desenhar());
+$('corDet').addEventListener('input', () => desenhar());
+
+function desenharTeste(texto) {
+  const cv = $('qrTeste'), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!texto) return;
+  let m; try { m = Core.qrMatriz(texto); } catch (e) { return; }
+  const n = m.length + 8, s = cv.width / n;
+  ctx.fillStyle = '#000';
+  m.forEach((r, y) => r.forEach((d, x) => { if (d) ctx.fillRect(Math.floor((x + 4) * s), Math.floor((y + 4) * s), Math.ceil(s), Math.ceil(s)); }));
+}
+
+$('bcopia').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('payload').textContent); $('bcopia').textContent = 'Copiado'; }
+  catch (e) { $('bcopia').textContent = 'Selecione e copie o texto acima'; }
+  setTimeout(() => $('bcopia').textContent = 'Copiar código', 2000);
+});
+
+// downloads
+let dl = null;
+const pDl = (window.claude && claude.use) ? claude.use('downloads').then(d => dl = d).catch(() => null) : Promise.resolve(null);
+async function salvar(filename, data) {
+  const msg = $('msgDown');
+  await Promise.race([pDl, new Promise(r => setTimeout(r, 1500))]);
+  if (!dl) {
+    // fora do Claude (ex.: GitHub Pages): download normal do navegador
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    msg.className = 'aviso ok'; msg.textContent = 'Download iniciado: ' + filename; return;
+  }
+  try { await dl.save({ filename, data }); msg.className = 'aviso ok'; msg.textContent = 'Arquivo enviado para download: ' + filename; }
+  catch (e) {
+    msg.className = 'aviso erro';
+    msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : e && e.code === 'host_unavailable' ? 'Este app não salva arquivos: abra no navegador ou no computador.' : 'Não deu para baixar agora (' + (e && e.code || 'erro') + ').';
+  }
+}
+async function miniatura() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  desenhar(cv);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+$('b3mf').addEventListener('click', async () => {
+  if (!atual) return;
+  const b = $('b3mf'); b.disabled = true; b.textContent = 'Gerando…';
+  try {
+    const png = await miniatura();
+    const blob = await Core.arquivo3MF(atual, opAtual, MODELO3MF, png);
+    await salvar(opAtual.arquivo + '.3mf', blob);
+  } finally { b.disabled = false; b.textContent = 'Baixar 3MF para o Bambu Studio'; }
+});
+$('bstl').addEventListener('click', () => { if (atual) salvar('QR - ' + opAtual.arquivo.replace('Plaquinha PIX - ', '') + '.stl', Core.stlQR(atual)); });
+
+mostrarModo();
+atualizar();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
