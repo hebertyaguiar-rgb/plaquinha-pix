@@ -28,7 +28,8 @@ Dicas:
 - Código do site (`index.html`, `core.js`): **MIT**. Veja `LICENSE`.
 
 ## Estrutura
+Todos os arquivos ficam na raiz do repositório:
 - `index.html`: a página
 - `core.js`: monta o código PIX, o QR em 3D, os textos em 3D e o arquivo 3MF
-- `data/dados.js`: peças fixas da placa, arquivos-modelo do 3MF e a fonte
-- `vendor/`: bibliotecas
+- `dados.js`: peças fixas da placa, arquivos-modelo do 3MF e a fonte
+- `qrcode.js`, `earcut.min.js`, `opentype.min.js`, `jszip.min.js`: bibliotecas
