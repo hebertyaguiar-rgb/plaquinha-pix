@@ -12,7 +12,8 @@ Você digita a chave PIX (ou cola o "PIX copia e cola", ou um link) e o nome, v�
 4. Clique em **Baixar 3MF para o Bambu Studio**, abra no Bambu Studio, fatie e imprima.
 
 Dicas:
-- Na placa, o QR sai claro sobre fundo escuro, como no modelo original. Teste a primeira impressão com o app do banco.
+- Contraste é tudo: o celular lê pelo claro e escuro, não pela cor. Com fundo claro, use a opção **"Cor do QR: filamento separado"** e um filamento escuro (preto ou marrom) para o QR. Dourado sobre branco costuma não ler.
+- Teste a primeira impressão com o app do banco.
 - O site mostra o tamanho de cada quadradinho do QR. Acima de 1,1 mm imprime bem.
 - Tudo roda no seu navegador: a chave PIX não é enviada para nenhum servidor.
 

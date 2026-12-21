@@ -94,6 +94,12 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
     <textarea id="nome" rows="2" placeholder="Nome da loja ou da pessoa"></textarea>
     <label for="tam">Tamanho da letra de baixo: <span id="tamV">6,3</span> mm <small>(diminui sozinho se não couber)</small></label>
     <input type="range" id="tam" min="4" max="8" step="0.1" value="6.3">
+    <label for="corQR">Cor do QR code</label>
+    <select id="corQR">
+      <option value="mesma">Mesma cor dos textos e do logo</option>
+      <option value="separada">Filamento separado (recomendado com fundo claro)</option>
+    </select>
+    <p class="aviso" id="dicaQR" hidden>No Bambu Studio, o QR vem no filamento 1. Coloque nele um filamento escuro (preto ou marrom). O celular precisa de QR escuro sobre fundo claro, com bastante contraste.</p>
   </div>
 </section>
 
@@ -120,6 +126,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
     <div class="cores" style="margin-top:10px">
       <label>Fundo <input type="color" id="corBase" value="#1d1d1f"></label>
       <label>Detalhes <input type="color" id="corDet" value="#f2f2f2"></label>
+      <label id="lblCorQR" hidden>QR <input type="color" id="corQRp" value="#3b2412"></label>
       <span class="aviso" style="margin:0">só para a prévia</span>
     </div>
     <p class="info" id="info">Carregando…</p>
@@ -136,7 +143,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
       <div>
         <p id="payload"></p>
         <button class="btn sec" id="bcopia" style="min-height:44px">Copiar código</button>
-        <p class="aviso">Aponte o app do banco para este QR (ou cole o código em "PIX copia e cola") e confira nome e chave. Na placa o QR sai claro sobre fundo escuro, igual ao modelo original.</p>
+        <p class="aviso">Aponte o app do banco para este QR (ou cole o código em "PIX copia e cola") e confira nome e chave. Na placa, o celular lê melhor QR escuro sobre fundo claro: dourado ou outra cor clara sobre branco costuma falhar.</p>
       </div>
     </div>
   </div>
@@ -213,7 +220,7 @@ function atualizar() {
   const c = conteudoQR(), st = $('statusQR');
   st.className = 'aviso ' + (c.erro ? 'erro' : 'ok'); st.textContent = c.erro || c.ok;
   const texto = c.texto || 'https://exemplo';
-  opAtual = { qrTexto: texto, topo: $('topo').value, nome: $('nome').value, tamNome: +$('tam').value, arquivo: nomeArquivo() };
+  opAtual = { qrSeparado: $('corQR').value === 'separada', qrTexto: texto, topo: $('topo').value, nome: $('nome').value, tamNome: +$('tam').value, arquivo: nomeArquivo() };
   try {
     atual = Core.gerar(opAtual);
   } catch (err) {
@@ -245,7 +252,7 @@ function desenhar(cv = $('cv'), quadrado = false) {
   if (!atual) return;
   const P = Core.PLACA, larg = 100, alt = 144;
   const s = Math.min(W / larg, H / alt), ox = W / 2, oy = H / 2;
-  const cores = { base: $('corBase').value, det: $('corDet').value };
+  const cores = { base: $('corBase').value, det: $('corDet').value, qr: $('corQRp').value };
   const lista = Core.trisMundo(atual).sort((a, b) => a.z - b.z);
   for (const L of lista) {
     ctx.fillStyle = cores[L.cor]; ctx.strokeStyle = cores[L.cor]; ctx.lineWidth = 0.6; ctx.lineJoin = 'round';
@@ -260,6 +267,9 @@ function desenhar(cv = $('cv'), quadrado = false) {
   }
 }
 $('corBase').addEventListener('input', () => desenhar());
+$('corQRp').addEventListener('input', () => desenhar());
+function mostrarCorQR() { const s = $('corQR').value === 'separada'; $('dicaQR').hidden = !s; $('lblCorQR').hidden = !s; }
+$('corQR').addEventListener('change', () => { mostrarCorQR(); agendar(); });
 $('corDet').addEventListener('input', () => desenhar());
 
 function desenharTeste(texto) {
@@ -315,6 +325,7 @@ $('b3mf').addEventListener('click', async () => {
 $('bstl').addEventListener('click', () => { if (atual) salvar('QR - ' + opAtual.arquivo.replace('Plaquinha PIX - ', '') + '.stl', Core.stlQR(atual)); });
 
 mostrarModo();
+mostrarCorQR();
 atualizar();
 }
 </script>

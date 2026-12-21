@@ -240,7 +240,7 @@ const Core = (() => {
     const xfT = inversa(XF.topo), xfN = inversa(XF.nome);
     const mt = extrudar(topo.cs, PLACA.cx, TOPO.y, 2, 4, null, xfT);
     const mn = extrudar(nome.cs, PLACA.cx, linhasNome.length > 1 ? NOME.y2 : NOME.y, 2, 4, null, xfN);
-    return { qm, qr, topo, nome, mt, mn, modulo: 59.61 / qm.length };
+    return { qm, qr, topo, nome, mt, mn, modulo: 59.61 / qm.length, qrSeparado: !!op.qrSeparado };
   }
 
   // ---------- Preview (triângulos em coords do objeto, vistos de cima) ----------
@@ -258,7 +258,7 @@ const Core = (() => {
       lista.push({ cor, z, a: arr });
     };
     fixas.forEach((p, i) => add(p.v, p.t, XF_FIXAS[i], i === 0 ? 'base' : 'det', i === 0 ? 0 : 1));
-    add(g.qr.v, g.qr.t, XF.qr, 'det', 1);
+    add(g.qr.v, g.qr.t, XF.qr, g.qrSeparado ? 'qr' : 'det', 1);
     add(g.mt.v, g.mt.t, XF.topo, 'det', 2);
     add(g.mn.v, g.mn.t, XF.nome, 'det', 2);
     return lista;
@@ -291,6 +291,8 @@ const Core = (() => {
     ms = ms.replace('text="Pague com"', `text="${escXML(op.topo || '')}"`);
     ms = ms.replace('text="Tereza Cristina Barbosa Barros"', `text="${escXML((op.nome || '').replace(/\n/g, ' '))}"`);
     ms = ms.replace('value="qrplus-pix (6).svg_1mm.stl"', 'value="qrcode.stl"');
+    // QR num filamento separado: usa o filamento 1 do projeto (preto)
+    if (g.qrSeparado) ms = ms.replace(/(<part id="10"[\s\S]*?<metadata key="extruder" value=")2"/, '$1' + '1"');
     ms = ms.replace('1 0 0 -29.319293899959263 0 1 0 -58.513953476387229 0 0 1 2', '1 0 0 -28.0126156 0 1 0 -58.513953476387229 0 0 1 2');
     ms = ms.replace('transform="1 0 0 0 1 0 0 0 1 -27.751619824414064 -58.513953476387229 2"', 'transform="1 0 0 0 1 0 0 0 1 -28.0126156 -58.513953476387229 2"');
     // contagem de faces das peças trocadas
